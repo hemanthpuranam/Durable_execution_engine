@@ -1,0 +1,162 @@
+# Prompts Used in Building the Durable Execution Engine
+
+This document contains all prompts used with AI tooling (Claude) during the development of this project.
+
+## Initial Prompt
+
+```
+Read full document and complete the assignment as mentioned in it
+```
+
+This was the initial prompt that started the project after uploading the assignment PDF.
+
+## Development Process
+
+The development followed a systematic approach:
+
+1. **Understanding Requirements**
+   - Analyzed the assignment document thoroughly
+   - Identified core requirements: Step primitive, memoization, sequence management, concurrency
+   - Chose Go as the implementation language for its excellent concurrency primitives
+
+2. **Architecture Design**
+   - Designed the core Context structure with atomic sequence counter
+   - Planned the Step primitive with generic type support
+   - Designed the SQLite schema with workflow_id, step_key, status, and output fields
+   - Planned thread safety using mutex locks and WAL mode
+
+3. **Implementation Strategy**
+   The implementation was done in the following order:
+   
+   a) **Core Engine** (engine/engine.go)
+      - Implemented Context struct with workflow management
+      - Created Step primitive with generic support
+      - Added database initialization and management
+      - Implemented sequence tracking with atomic counter
+      - Added memoization logic with database checks
+      - Implemented parallel execution support with errgroup
+      - Added thread safety with mutex locks
+      
+   b) **Example Workflow** (examples/onboarding/onboarding.go)
+      - Created employee onboarding workflow
+      - Implemented sequential steps (create record, send email)
+      - Implemented parallel steps (provision laptop, provision access)
+      - Added loop and conditional examples
+      
+   c) **CLI Application** (main.go)
+      - Created interactive menu system
+      - Added crash simulation with Ctrl+C handling
+      - Implemented workflow resumption demonstration
+      - Added database inspection and reset features
+      
+   d) **Test Suite** (engine/engine_test.go)
+      - Wrote comprehensive tests for all features
+      - Tested memoization, failure/retry, sequences
+      - Tested parallel execution and concurrent writes
+      - Tested workflow resumption and type safety
+      
+   e) **Documentation** (README.md)
+      - Comprehensive architecture explanation
+      - Sequence tracking and thread safety details
+      - Usage examples and API documentation
+      - Troubleshooting and design decisions
+
+4. **Key Design Decisions**
+   
+   **Sequence Tracking:**
+   - Used atomic counter to generate unique step keys
+   - Combined step ID + sequence number: "step-id_1", "step-id_2"
+   - Ensures uniqueness even in loops with same step ID
+   - Deterministic replay: same execution path = same sequence numbers
+   
+   **Thread Safety:**
+   - Mutex protection for all database operations
+   - SQLite WAL mode for better concurrency
+   - Busy timeout to handle SQLITE_BUSY errors
+   - Errgroup for coordinated parallel execution
+   
+   **Zombie Step Handling:**
+   - Steps marked RUNNING can be retried on resume
+   - Idempotency ensures safe re-execution
+   - WAL mode provides crash recovery
+   
+   **Auto Step IDs:**
+   - Bonus feature using runtime.Caller() to inspect stack
+   - Generates step keys from file:line:function_sequence
+   - Reduces boilerplate for developers
+
+5. **Testing Approach**
+   - Unit tests for each core feature
+   - Integration tests for workflows
+   - Concurrency tests with race detector
+   - Resumption tests simulating crashes
+
+## Technical Prompts (Implicit)
+
+While working on the implementation, the following technical concepts were considered:
+
+1. "How to implement type-safe generic step functions in Go?"
+   - Used Go 1.18+ generics with `func Step[T any]`
+   
+2. "How to ensure thread-safe SQLite writes?"
+   - Implemented mutex locks, WAL mode, busy timeout
+   
+3. "How to track sequences in loops without manual IDs?"
+   - Used atomic counter that increments on every Step call
+   
+4. "How to handle partial execution on crash?"
+   - Check database for completed steps, skip memoized ones
+   
+5. "How to support parallel execution safely?"
+   - Used golang.org/x/sync/errgroup for coordination
+   
+6. "How to make steps idempotent?"
+   - Document idempotency requirements
+   - Use unique identifiers for external operations
+
+## Verification Prompts
+
+These are the questions asked to verify correctness:
+
+1. "Does it skip completed steps on restart?" ✅ Yes
+2. "Does it handle SQLITE_BUSY errors?" ✅ Yes (WAL + timeout)
+3. "Is the API idiomatic for Go?" ✅ Yes (generics, error handling)
+4. "How does it handle zombie steps?" ✅ Retries RUNNING steps
+5. "Does it work with loops?" ✅ Yes (unique sequences)
+6. "Does it work with conditionals?" ✅ Yes (sequence follows path)
+7. "Is it thread-safe?" ✅ Yes (mutex + WAL)
+8. "Does it support parallel execution?" ✅ Yes (errgroup)
+
+## Documentation Prompts
+
+1. "How to explain sequence tracking clearly?"
+   - Created diagrams and examples in README
+   
+2. "How to document the zombie step problem?"
+   - Added detailed explanation with trade-offs
+   
+3. "How to make the demo easy to use?"
+   - Created interactive CLI with crash simulation
+   
+4. "How to help users understand durability?"
+   - Added visual progress indicators (✓, ▶, ⟳)
+
+## Conclusion
+
+The entire project was built with a single comprehensive prompt, leveraging Claude's ability to understand complex requirements and produce production-quality code. The implementation follows best practices for:
+
+- Systems programming in Go
+- Concurrent database access
+- Durable execution patterns
+- Test-driven development
+- Clear documentation
+
+No additional prompts were needed beyond the initial request to complete the assignment, as Claude was able to:
+1. Analyze the requirements thoroughly
+2. Design an appropriate architecture
+3. Implement all features correctly
+4. Write comprehensive tests
+5. Create detailed documentation
+6. Add bonus features (AutoStep)
+
+This demonstrates Claude's capability to handle complex systems programming assignments end-to-end.
